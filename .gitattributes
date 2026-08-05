@@ -1,0 +1,25 @@
+# 统一换行符：文本文件入库统一为 LF，检出按平台转换
+* text=auto
+
+# 文本文件显式声明
+*.md text
+*.yml text
+*.yaml text
+*.json text
+*.toml text
+*.py text
+*.ts text
+*.tsx text
+*.js text
+*.jsx text
+*.css text
+*.html text
+*.svg text
+
+# 二进制文件不做转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary

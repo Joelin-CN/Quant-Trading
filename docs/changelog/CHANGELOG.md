@@ -6,6 +6,7 @@
 
 ### Added
 - 初始化项目骨架：README、AGENTS.md、目录结构
+- Git 工作流：CI（`workflows/ci.yml`）、Dependabot、PR 模板、`.gitattributes`
 
 ### Changed
 - 待补充

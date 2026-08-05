@@ -121,7 +121,7 @@ Phase 3 (P2 文档同步):
 │   └── tmp/                  # 临时文件
 │
 ├── references/               # 本地开源项目参考库（不提交，仅索引入库）
-└── .github/                  # CI/CD 工作流
+└── .github/                  # GitHub 工程化（CI / PR 模板 / Dependabot）
 ```
 
 ### 文档归档规则
@@ -240,6 +240,47 @@ Phase 3 (P2 文档同步):
 
 ---
 
+## Git 工作流规范
+
+### 分支模型
+
+- 个人开发阶段：直接在 `main` 上开发与提交。
+- 进入多人协作或功能复杂后：改用 feature 分支 + PR 合入，并开启 main 分支保护。
+
+### 提交信息规范（Conventional Commits）
+
+| 前缀 | 用途 | 示例 |
+| ---- | ---- | ---- |
+| feat | 新功能 | `feat: 新增 K 线页面` |
+| fix | 缺陷修复 | `fix: 修复行情推送重连` |
+| docs | 文档变更 | `docs: 补充接口文档` |
+| chore | 工程杂项 | `chore: 初始化 CI` |
+| refactor | 重构（行为不变） | `refactor: 拆分行情服务` |
+| test | 测试相关 | `test: 补充回测单测` |
+
+- 主题行简洁（建议 ≤ 72 字符），需要时在正文说明背景与影响。
+
+### 提交前检查
+
+- 用 `git status` 确认只包含本次变更相关文件。
+- `data/`、`references/` 内容不得误加入提交。
+- 涉及接口或架构变更时，先同步 `docs/design/` 对应文档。
+
+### 版本发布流程
+
+1. 更新 `docs/changelog/CHANGELOG.md`（把 Unreleased 内容整理为新版本条目）。
+2. 更新版本号（`frontend/package.json` 或 `backend/pyproject.toml`）。
+3. 提交并打 tag：`git tag v0.1.0`。
+4. 推送提交与 tag：`git push origin main --tags`。
+
+### CI 与依赖更新
+
+- `.github/workflows/ci.yml`：推送 / PR 到 main 时自动构建与测试（前端 `npm run build`、后端 `pytest`；对应代码文件存在时才会生效）。
+- `.github/dependabot.yml`：npm / pip 依赖更新由 Dependabot 自动开 PR。
+- 新增 CI 步骤时，同步更新本文件与 `.github/README.md`。
+
+---
+
 ## 开发环境与工具
 
 ### 前端环境
@@ -291,7 +332,7 @@ Phase 3 (P2 文档同步):
 - 便于未来回溯和知识传承
 
 ### 6. 边界与安全
-- 未经用户明确要求，不执行任何 git 操作（init / add / commit / push / 分支操作等）
+- 执行 git 操作（init / add / commit / push / 分支 / tag）前需用户明确授权；获得授权后按"Git 工作流规范"执行
 - `references/` 下的第三方代码仅供本地参考，不修改、不提交
 - `data/` 下的行情数据、运行日志等不入库；需要共享的数据导出到 `data/exports/` 后另行处理
 - `.env`、密钥等敏感文件绝不写入代码或文档

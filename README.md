@@ -29,6 +29,11 @@ Quant-Trading/
 
 各模块详细目录与职责见 [frontend/README.md](frontend/README.md) 与 [backend/README.md](backend/README.md)。
 
+## 开发与协作
+
+- 协作规范见 [AGENTS.md](AGENTS.md)（含 Git 工作流、提交信息规范、文档归档规则）
+- GitHub 工程化配置见 `.github/`（CI / PR 模板 / Dependabot）
+
 ## 快速开始
 
 > 待补充：启动命令（后端环境 `qt-backend` 已创建并装好依赖，见 [backend/README.md](backend/README.md)）。

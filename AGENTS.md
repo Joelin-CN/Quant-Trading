@@ -72,6 +72,7 @@ Phase 3 (P2 文档同步):
 ├── README.md                 # 项目主文档
 ├── LICENSE                   # MIT 许可证
 ├── .gitignore                # 忽略规则
+├── .gitattributes            # 换行符规则
 │
 ├── frontend/                 # Electron 桌面前端
 │   ├── src/main/             # 主进程：窗口、生命周期、托盘、快捷键
@@ -79,7 +80,9 @@ Phase 3 (P2 文档同步):
 │   ├── src/renderer/         # 渲染进程：用户界面（api/components/pages/stores/hooks/utils/types/assets）
 │   ├── src/shared/           # 主进程 / 渲染进程共用的类型与常量
 │   ├── resources/            # 打包资源：应用图标等
-│   └── tests/                # 前端测试
+│   ├── tests/                # 前端测试
+│   ├── package.json          # 依赖与版本（后续创建）
+│   └── electron-builder.yml  # 打包配置（后续创建）
 │
 ├── backend/                  # 后端服务：Python FastAPI + MySQL
 │   ├── app/                  # 应用主目录

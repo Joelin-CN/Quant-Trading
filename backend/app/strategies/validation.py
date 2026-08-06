@@ -39,6 +39,9 @@ def psr(equity: pd.Series, benchmark_annual: float = 0.0) -> float:
     rets = equity.pct_change().dropna()
     if len(rets) < 3:
         return 0.0
+    sd = rets.std(ddof=1)
+    if sd == 0 or not np.isfinite(sd):
+        return 0.0  # flat equity curve has no meaningful Sharpe
     sharpe = float(rets.mean() / rets.std(ddof=1))
     skew, kurt, n = _moments(rets)
     benchmark = benchmark_annual / math.sqrt(252)
@@ -60,6 +63,9 @@ def dsr(equity: pd.Series, n_trials: int = 100, trial_sharpes=None) -> float:
     rets = equity.pct_change().dropna()
     if len(rets) < 3:
         return 0.0
+    sd = rets.std(ddof=1)
+    if sd == 0 or not np.isfinite(sd):
+        return 0.0  # flat equity curve has no meaningful Sharpe
     sharpe = float(rets.mean() / rets.std(ddof=1))
     skew, kurt, n = _moments(rets)
     gamma_euler = 0.5772156649
@@ -277,9 +283,11 @@ def walk_forward(
 
 def run_window(panel, targets_full: pd.DataFrame, date_range, params, cost_scenario) -> dict:
     """Evaluate pre-computed full-history targets inside a date window."""
+    start = pd.Timestamp(date_range[0])
+    end = pd.Timestamp(date_range[1])
     sub = {}
     for sym, df in panel.items():
-        sub[sym] = df[(df["date"] >= date_range[0]) & (df["date"] <= date_range[1])].copy()
+        sub[sym] = df[(df["date"] >= start) & (df["date"] <= end)].copy()
     sub = {s: d for s, d in sub.items() if not d.empty}
     if not sub:
         return {"metrics": {}, "equity_curve": [], "trades": []}
@@ -290,9 +298,11 @@ def run_window(panel, targets_full: pd.DataFrame, date_range, params, cost_scena
 
 def run_on_range(panel, strategy_fn, market, date_range, params, cost_scenario) -> dict:
     """Legacy cold-start evaluation (kept for compatibility; prefer walk_forward)."""
+    start = pd.Timestamp(date_range[0])
+    end = pd.Timestamp(date_range[1])
     sub = {}
     for sym, df in panel.items():
-        sub[sym] = df[(df["date"] >= date_range[0]) & (df["date"] <= date_range[1])].copy()
+        sub[sym] = df[(df["date"] >= start) & (df["date"] <= end)].copy()
     sub = {s: d for s, d in sub.items() if not d.empty}
     if not sub:
         return {"metrics": {}, "equity_curve": []}

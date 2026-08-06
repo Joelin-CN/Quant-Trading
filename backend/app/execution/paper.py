@@ -14,6 +14,7 @@ from app.models import Order, PaperAccount, PaperNavHistory, PaperPosition, Sign
 from app.services.notification_service import notify
 from app.services.param_service import load_groups
 from app.strategies.backtest import PRICE_LIMIT
+from app.strategies.metrics import compute_metrics
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +28,35 @@ def _fee(amount: float, groups: dict, scenario: str) -> float:
     return round(fee, 2)
 
 
+def _trades_with_pnl(orders: list[Order]) -> list[dict]:
+    """Rebuild trade rows with running-average-cost PnL (paper convention)."""
+    pos_qty: dict[str, int] = {}
+    pos_cost: dict[str, float] = {}
+    trades: list[dict] = []
+    for o in orders:
+        value = round(o.price * o.qty, 2)
+        if o.side == "buy":
+            qty = pos_qty.get(o.symbol, 0)
+            cost = pos_cost.get(o.symbol, 0.0)
+            new_qty = qty + o.qty
+            pos_cost[o.symbol] = (cost * qty + o.price * o.qty + o.fee) / new_qty if new_qty else 0.0
+            pos_qty[o.symbol] = new_qty
+            pnl = 0.0
+        else:
+            pnl = round((o.price - pos_cost.get(o.symbol, 0.0)) * o.qty - o.fee, 2)
+            pos_qty[o.symbol] = pos_qty.get(o.symbol, 0) - o.qty
+        trades.append(
+            {
+                "side": o.side,
+                "symbol": o.symbol,
+                "value": value,
+                "fee": o.fee,
+                "pnl": pnl,
+            }
+        )
+    return trades
+
+
 class PaperEngine:
     def __init__(self, session: Session):
         self.session = session
@@ -38,6 +68,23 @@ class PaperEngine:
             acc = PaperAccount(initial_capital=1000.0, cash=1000.0, equity=1000.0, nav=1.0)
             self.session.add(acc)
             self.session.commit()
+        return acc
+
+    def reset(self, initial_capital: float | None = None) -> PaperAccount:
+        """Reset the paper account to initial capital and clear positions/history."""
+        acc = self.ensure_account()
+        if initial_capital is not None:
+            acc.initial_capital = round(float(initial_capital), 2)
+        acc.cash = acc.initial_capital
+        acc.equity = acc.initial_capital
+        acc.nav = 1.0
+        for pos in self.session.execute(select(PaperPosition)).scalars():
+            self.session.delete(pos)
+        for row in self.session.execute(select(PaperNavHistory)).scalars():
+            self.session.delete(row)
+        for order in self.session.execute(select(Order)).scalars():
+            self.session.delete(order)
+        self.session.commit()
         return acc
 
     def _next_open(self, symbol: str, after: date) -> tuple[str | None, float | None]:
@@ -214,6 +261,28 @@ class PaperEngine:
             {"date": str(r.nav_date), "equity": r.equity, "cash": r.cash, "nav": r.nav}
             for r in rows
         ]
+
+    def performance(self) -> dict:
+        """Net performance metrics from the NAV history (reuses compute_metrics)."""
+        rows = list(
+            self.session.execute(
+                select(PaperNavHistory).order_by(PaperNavHistory.nav_date)
+            ).scalars()
+        )
+        if not rows:
+            return {}
+        equity = pd.Series(
+            [r.equity for r in rows],
+            index=pd.DatetimeIndex([r.nav_date for r in rows]),
+        )
+        orders = list(
+            self.session.execute(
+                select(Order).order_by(Order.created_at, Order.id)
+            ).scalars()
+        )
+        trades = _trades_with_pnl(orders)
+        years = max((rows[-1].nav_date - rows[0].nav_date).days / 365.25, 1e-9)
+        return compute_metrics(equity, trades, years)
 
     def confirm(self, signal: Signal, decision: str) -> dict:
         if decision == "confirm":

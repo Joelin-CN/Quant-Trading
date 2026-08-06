@@ -1,6 +1,14 @@
 /** Thin REST client with a hard timeout. Falls back to mock data in pages. */
 
+import type { TradingMode } from "../../shared/types";
+
 export const API_BASE = window.api?.apiBaseUrl ?? "http://127.0.0.1:8000";
+
+/** Build a mode-scoped endpoint like /paper/account or /live/account. */
+export function tradingEndpoint(mode: TradingMode, path: string): string {
+  const clean = path.startsWith("/") ? path : `/${path}`;
+  return `/${mode}${clean}`;
+}
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const controller = new AbortController();
@@ -37,4 +45,3 @@ export async function checkHealth(): Promise<boolean> {
     return false;
   }
 }
-

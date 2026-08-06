@@ -4,6 +4,8 @@ from datetime import date, datetime
 
 from pydantic import BaseModel
 
+from app.schemas.trading import TradingMode
+
 
 class SignalOut(BaseModel):
     id: int
@@ -22,3 +24,4 @@ class SignalOut(BaseModel):
 
 class SignalConfirm(BaseModel):
     decision: str  # confirm | reject
+    mode: TradingMode = "paper"

@@ -1,9 +1,11 @@
 /** Offline mock data so the UI is demonstrable without the backend running. */
 
 import type {
+  AccountSummary,
   BarsResponse,
   EquityPoint,
   NotificationItem,
+  PaperPerformance,
   PaperOrder,
   PaperPosition,
   ParamsResponse,
@@ -46,6 +48,26 @@ export const mockQuote: Quote = {
   change_pct: 1.35,
   volume: 1.42e9,
   updated_at: "2026-08-05",
+};
+
+export const mockAccount: AccountSummary = {
+  initial_capital: 1000,
+  cash: 418,
+  equity: 1000,
+  nav: 1,
+};
+
+export const mockPerformance: PaperPerformance = {
+  total_return: 0.052,
+  annual_return: 0.048,
+  sharpe: 0.86,
+  sortino: 1.12,
+  max_drawdown: -0.062,
+  win_rate: 0.42,
+  trade_count: 14,
+  annual_turnover: 6.5,
+  turnover_per_year: 6.5,
+  final_equity: 1052,
 };
 
 export const mockSentiment: SentimentPoint[] = Array.from({ length: 30 }, (_, i) => {

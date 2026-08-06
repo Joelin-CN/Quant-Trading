@@ -1,5 +1,39 @@
 /** Shared types between main / preload / renderer. */
 
+export type TradingMode = "paper" | "live";
+
+export interface TradingModeInfo {
+  current: TradingMode;
+  available: TradingMode[];
+  live_enabled: boolean;
+}
+
+export interface AccountSummary {
+  initial_capital: number;
+  cash: number;
+  equity: number;
+  nav: number;
+}
+
+export interface PaperPerformance {
+  total_return?: number;
+  annual_return?: number;
+  annual_vol?: number;
+  sharpe?: number;
+  sortino?: number;
+  calmar?: number;
+  profit_factor?: number | null;
+  sharpe_net_of_costs?: number;
+  max_drawdown?: number;
+  win_rate?: number;
+  trade_count?: number;
+  monthly_trades?: number;
+  annual_turnover?: number;
+  turnover_per_year?: number;
+  long_short_pnl?: { long: number; short: number };
+  final_equity?: number;
+}
+
 export interface Bar {
   datetime: string;
   open: number;
@@ -90,6 +124,33 @@ export interface EquityPoint {
   equity: number;
   cash: number;
   nav: number;
+}
+
+export interface LivePosition {
+  symbol: string;
+  symbol_name: string;
+  qty: number;
+  avg_cost: number;
+  market_price: number;
+  market_value: number;
+  pnl: number;
+  pnl_pct: number;
+}
+
+export interface LiveOrder {
+  id: number;
+  signal_id: number | null;
+  symbol: string;
+  side: string;
+  price: number;
+  qty: number;
+  status: string;
+  created_at: string;
+}
+
+export interface LiveAccountSummary extends AccountSummary {
+  available_cash: number;
+  frozen: number;
 }
 
 export interface RiskStatus {

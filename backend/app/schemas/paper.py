@@ -44,3 +44,6 @@ class PaperAccountOut(BaseModel):
     equity: float
     nav: float
 
+
+class PaperResetRequest(BaseModel):
+    initial_capital: float | None = None

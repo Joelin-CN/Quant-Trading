@@ -1,15 +1,19 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import EChart from "../components/EChart";
+import { useTradingModeStore } from "../stores/useTradingModeStore";
 import { useSignalsStore } from "../stores/useSignalsStore";
 
 export default function SignalsPage() {
-  const { signals, positions, orders, equity, risk, notifications, loading, usingMock, fetchAll, confirm } = useSignalsStore();
+  const { signals, positions, orders, equity, account, performance, risk, notifications, loading, usingMock, fetchAll, confirm, resetPaper } = useSignalsStore();
+  const mode = useTradingModeStore((s) => s.mode);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [liveAction, setLiveAction] = useState<{ id: number; decision: "confirm" | "reject" } | null>(null);
 
   useEffect(() => {
     void fetchAll();
     const timer = setInterval(() => void fetchAll(), 30000);
     return () => clearInterval(timer);
-  }, [fetchAll]);
+  }, [fetchAll, mode]);
 
   const pending = signals.filter((s) => s.status === "pending");
 
@@ -25,12 +29,96 @@ export default function SignalsPage() {
   );
 
   return (
-    <div className="page">
+    <div className={`page${mode === "live" ? " mode-live" : ""}`}>
       <div className="page-header">
         <h2>信号与模拟盘</h2>
+        {mode === "live" && <span className="badge badge-live">实盘（真实交易）</span>}
         {usingMock && <span className="badge">Mock 数据</span>}
         {loading && <span className="loading">加载中…</span>}
       </div>
+
+      {mode === "live" && (
+        <div className="alert-critical">⚠ 实盘（真实交易）模式：当前为占位通道，下单需二次确认，请谨慎操作</div>
+      )}
+
+      <section className="account-summary">
+        <div className="as-item as-title">
+          <span className="as-label">账户</span>
+          <span className="as-value">{mode === "live" ? "实盘（演示）" : "模拟盘"}</span>
+        </div>
+        <div className="as-item">
+          <span className="as-label">初始资金</span>
+          <span className="as-value">¥{(account?.initial_capital ?? 0).toFixed(2)}</span>
+        </div>
+        <div className="as-item">
+          <span className="as-label">可用现金</span>
+          <span className="as-value">¥{(account?.cash ?? 0).toFixed(2)}</span>
+        </div>
+        <div className="as-item">
+          <span className="as-label">总资产</span>
+          <span className="as-value">¥{(account?.equity ?? 0).toFixed(2)}</span>
+        </div>
+        <div className="as-item">
+          <span className="as-label">净值</span>
+          <span className="as-value">{(account?.nav ?? 0).toFixed(4)}</span>
+        </div>
+      </section>
+
+      <section className="perf-card">
+        <div className="perf-header">
+          <h3>模拟盘绩效（净成本）</h3>
+          {mode === "paper" && (
+            <button className="danger" disabled={usingMock} onClick={() => setConfirmReset(true)}>
+              重置账户
+            </button>
+          )}
+        </div>
+        {performance && performance.trade_count ? (
+          <div className="perf-grid">
+            <div className="as-item">
+              <span className="as-label">总收益</span>
+              <span className={`as-value ${(performance.total_return ?? 0) >= 0 ? "up" : "down"}`}>
+                {((performance.total_return ?? 0) * 100).toFixed(2)}%
+              </span>
+            </div>
+            <div className="as-item">
+              <span className="as-label">年化收益</span>
+              <span className={`as-value ${(performance.annual_return ?? 0) >= 0 ? "up" : "down"}`}>
+                {((performance.annual_return ?? 0) * 100).toFixed(2)}%
+              </span>
+            </div>
+            <div className="as-item">
+              <span className="as-label">最大回撤</span>
+              <span className="as-value down">{((performance.max_drawdown ?? 0) * 100).toFixed(2)}%</span>
+            </div>
+            <div className="as-item">
+              <span className="as-label">胜率</span>
+              <span className="as-value">{((performance.win_rate ?? 0) * 100).toFixed(1)}%</span>
+            </div>
+            <div className="as-item">
+              <span className="as-label">夏普</span>
+              <span className="as-value">{(performance.sharpe ?? 0).toFixed(2)}</span>
+            </div>
+            <div className="as-item">
+              <span className="as-label">年换手</span>
+              <span className="as-value">{(performance.annual_turnover ?? 0).toFixed(2)}</span>
+            </div>
+            <div className="as-item">
+              <span className="as-label">交易次数</span>
+              <span className="as-value">{performance.trade_count}</span>
+            </div>
+            <div className="as-item">
+              <span className="as-label">期末资产</span>
+              <span className="as-value">¥{(performance.final_equity ?? 0).toFixed(2)}</span>
+            </div>
+          </div>
+        ) : (
+          <div className="empty">暂无绩效数据（重置账户后，模拟盘交易会产生净值与成交记录）</div>
+        )}
+        {usingMock && mode === "paper" && (
+          <div className="sc-disabled-hint">离线兜底模式下重置操作已禁用</div>
+        )}
+      </section>
 
       {risk?.circuit_breaker_triggered && (
         <div className="alert-critical">⚠ 熔断已触发：账户回撤超过 {((risk.circuit_breaker_pct ?? 0.15) * 100).toFixed(0)}%，暂停开仓</div>
@@ -55,13 +143,35 @@ export default function SignalsPage() {
                 <span>预估成本 ¥{s.est_cost || "—"}</span>
               </div>
               <div className="sc-btns">
-                <button className="primary" onClick={() => void confirm(s.id, "confirm")}>
-                  确认
+                <button
+                  className={mode === "live" ? "primary danger-strong" : "primary"}
+                  title={mode === "live" ? "实盘操作，点击后二次确认" : undefined}
+                  disabled={usingMock}
+                  onClick={() => {
+                    if (mode === "live") {
+                      setLiveAction({ id: s.id, decision: "confirm" });
+                    } else {
+                      void confirm(s.id, "confirm", mode);
+                    }
+                  }}
+                >
+                  {mode === "live" ? "确认（实盘）" : "确认"}
                 </button>
-                <button className="danger" onClick={() => void confirm(s.id, "reject")}>
-                  拒绝
+                <button
+                  className="danger"
+                  disabled={usingMock}
+                  onClick={() => {
+                    if (mode === "live") {
+                      setLiveAction({ id: s.id, decision: "reject" });
+                    } else {
+                      void confirm(s.id, "reject", mode);
+                    }
+                  }}
+                >
+                  {mode === "live" ? "拒绝（实盘）" : "拒绝"}
                 </button>
               </div>
+              {usingMock && <div className="sc-disabled-hint">离线兜底模式下交易操作已禁用</div>}
             </div>
           ))}
         </div>
@@ -170,7 +280,48 @@ export default function SignalsPage() {
           {notifications.length === 0 && <li className="empty">暂无通知</li>}
         </ul>
       </div>
+
+      {confirmReset && (
+        <div className="modal-overlay" onClick={() => setConfirmReset(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>重置模拟盘账户？</h3>
+            <p className="modal-warn">将清空持仓、成交记录与净值历史，账户恢复到初始资金（默认 ¥1000）。</p>
+            <div className="modal-btns">
+              <button onClick={() => setConfirmReset(false)}>取消</button>
+              <button
+                className="danger"
+                onClick={() => {
+                  void resetPaper(mode);
+                  setConfirmReset(false);
+                }}
+              >
+                确认重置
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {liveAction && (
+        <div className="modal-overlay" onClick={() => setLiveAction(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>确认在真实交易（实盘）中{liveAction.decision === "confirm" ? "确认" : "拒绝"}此信号？</h3>
+            <p className="modal-warn">这是真实交易通道（当前为占位演示），操作将记录到实盘订单并不可撤销。请再次确认。</p>
+            <div className="modal-btns">
+              <button onClick={() => setLiveAction(null)}>取消</button>
+              <button
+                className="danger"
+                onClick={() => {
+                  void confirm(liveAction.id, liveAction.decision, "live");
+                  setLiveAction(null);
+                }}
+              >
+                确认执行
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
-

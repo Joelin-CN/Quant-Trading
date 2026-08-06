@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -16,6 +17,11 @@ class Settings(BaseSettings):
     app_host: str = "127.0.0.1"
     app_port: int = 8000
     log_level: str = "INFO"
+
+    # Trading mode: "paper" (paper trading, default) or "live" (real broker).
+    trading_mode: Literal["paper", "live"] = "paper"
+    # Hard switch for the live channel. Must be explicitly enabled via env.
+    live_enabled: bool = False
 
     # Empty default: backend/.env must provide the real value in local dev.
     database_url: str = ""

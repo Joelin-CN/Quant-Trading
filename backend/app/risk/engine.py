@@ -1,17 +1,32 @@
-"""Configurable risk engine: position cap, stop-loss, circuit breaker."""
+"""Configurable risk engine: position cap, stop-loss, circuit breaker.
+
+Computed per account mode ("paper" | "live"); live mode is gated by the
+live-service hard switches before any order is accepted.
+"""
 
 from __future__ import annotations
+
+from typing import ClassVar
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import PaperAccount, PaperPosition
+from app.models import LiveAccount, LivePosition, PaperAccount, PaperPosition
 from app.services.param_service import load_groups
 
 
 class RiskEngine:
-    def __init__(self, session: Session):
+    _MODELS: ClassVar[dict[str, tuple[type, type]]] = {
+        "paper": (PaperAccount, PaperPosition),
+        "live": (LiveAccount, LivePosition),
+    }
+
+    def __init__(self, session: Session, mode: str = "paper"):
+        if mode not in self._MODELS:
+            raise ValueError(f"unknown risk mode: {mode}")
         self.session = session
+        self.mode = mode
+        self.account_model, self.position_model = self._MODELS[mode]
         groups = load_groups(session)
         self.risk = groups.get("risk", {})
         self.strategy = groups.get("strategy", {})
@@ -32,10 +47,10 @@ class RiskEngine:
     def max_holdings(self) -> int:
         return int(self.risk.get("max_holdings", 2))
 
-    def account(self) -> PaperAccount:
-        acc = self.session.execute(select(PaperAccount).order_by(PaperAccount.id)).scalars().first()
+    def account(self):
+        acc = self.session.execute(select(self.account_model).order_by(self.account_model.id)).scalars().first()
         if acc is None:
-            acc = PaperAccount(initial_capital=1000.0, cash=1000.0, equity=1000.0, nav=1.0)
+            acc = self.account_model(initial_capital=1000.0, cash=1000.0, equity=1000.0, nav=1.0)
             self.session.add(acc)
             self.session.commit()
         return acc
@@ -52,7 +67,7 @@ class RiskEngine:
     def stop_loss_triggered(self) -> list[dict]:
         """Positions whose latest price is at/below stop-loss line."""
         triggered = []
-        for pos in self.session.execute(select(PaperPosition)).scalars():
+        for pos in self.session.execute(select(self.position_model)).scalars():
             if pos.qty <= 0:
                 continue
             if pos.stop_loss_price > 0 and pos.market_price <= pos.stop_loss_price:
@@ -64,15 +79,13 @@ class RiskEngine:
 
     def position_check(self, symbol: str, qty: int, price: float) -> tuple[bool, str]:
         """Return (allowed, note) for opening/adding a position."""
-        acc = self.account()
         equity = self.equity()
-        held = sum(1 for p in self.session.execute(select(PaperPosition)).scalars() if p.qty > 0)
+        held = sum(1 for p in self.session.execute(select(self.position_model)).scalars() if p.qty > 0)
         current = self.session.execute(
-            select(PaperPosition).where(PaperPosition.symbol == symbol)
+            select(self.position_model).where(self.position_model.symbol == symbol)
         ).scalar_one_or_none()
-        if current is None or current.qty == 0:
-            if held >= self.max_holdings:
-                return False, f"max holdings {self.max_holdings} reached"
+        if (current is None or current.qty == 0) and held >= self.max_holdings:
+            return False, f"max holdings {self.max_holdings} reached"
         value = qty * price
         if value / equity > self.max_position_pct:
             return False, f"position {value/equity:.1%} exceeds cap {self.max_position_pct:.0%}"
@@ -82,13 +95,13 @@ class RiskEngine:
 
     def _market_value(self) -> float:
         value = 0.0
-        for pos in self.session.execute(select(PaperPosition)).scalars():
+        for pos in self.session.execute(select(self.position_model)).scalars():
             value += pos.qty * pos.market_price
         return value
 
     def status(self) -> dict:
         positions = []
-        for pos in self.session.execute(select(PaperPosition)).scalars():
+        for pos in self.session.execute(select(self.position_model)).scalars():
             if pos.qty <= 0:
                 continue
             market_value = pos.qty * pos.market_price
@@ -119,4 +132,3 @@ class RiskEngine:
             "circuit_breaker_triggered": self.circuit_breaker_triggered(),
             "notes": notes,
         }
-

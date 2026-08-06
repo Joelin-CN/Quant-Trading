@@ -21,3 +21,15 @@ class BacktestRun(Base):
         DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
     )
 
+
+class OptimizationRun(Base):
+    __tablename__ = "optimization_runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    request_json: Mapped[object] = mapped_column(JSON, default=dict)
+    result_json: Mapped[object] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(16), default="running", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+    )

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { checkHealth } from "../api/client";
+import { useTradingModeStore } from "../stores/useTradingModeStore";
+import TradingModeSwitch from "./TradingModeSwitch";
 
 const NAV = [
   { to: "/market", label: "行情看板", icon: "📈" },
@@ -13,6 +15,7 @@ export default function Layout() {
   const [online, setOnline] = useState<boolean | null>(null);
 
   useEffect(() => {
+    void useTradingModeStore.getState().refresh();
     let alive = true;
     const tick = async () => {
       const ok = await checkHealth();
@@ -33,6 +36,7 @@ export default function Layout() {
           <div className="brand-title">量化 ETF</div>
           <div className="brand-sub">低频轮动 · 模拟盘</div>
         </div>
+        <TradingModeSwitch />
         <nav>
           {NAV.map((item) => (
             <NavLink key={item.to} to={item.to} className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
@@ -52,4 +56,3 @@ export default function Layout() {
     </div>
   );
 }
-

@@ -1,31 +1,46 @@
 # frontend — Electron 桌面前端
 
-技术规划：Electron + React + TypeScript（渲染进程 UI 框架待最终确认）。
+技术栈：**Electron + Vite + React + TypeScript**；图表：lightweight-charts（K 线，Apache-2.0，署名保留）+ ECharts（情绪图）；状态：Zustand。
 
-## 进程结构
+## 目录结构
 
-| 目录 | 职责 |
-| ---- | ---- |
-| src/main/ | 主进程：窗口管理、应用生命周期、系统托盘、快捷键；后续可负责本地后端进程的启动/停止 |
-| src/preload/ | 预加载脚本：渲染进程与主进程之间的安全桥（IPC） |
-| src/renderer/ | 渲染进程：用户界面（行情、K线、交易、策略、账户、风控） |
-| src/shared/ | 主进程与渲染进程共用的类型、常量、IPC 消息定义 |
+```text
+frontend/
+├── src/main/          # Electron 主进程：窗口创建、生命周期
+├── src/preload/       # contextBridge 安全桥（暴露 apiBaseUrl / appVersion）
+├── src/shared/        # 前后端共享 TypeScript 类型
+├── src/renderer/      # React 渲染进程
+│   ├── api/           # REST 客户端 + 离线 Mock 数据
+│   ├── components/    # 布局 / K 线图 / ECharts 封装
+│   ├── pages/         # 行情 / 情绪 / 参数 / 信号四个页面
+│   ├── stores/        # Zustand 状态
+│   └── styles.css     # 深色主题
+├── tests/             # 前端测试（占位）
+├── dist/              # Vite 构建产物（不入库）
+├── dist-electron/     # 主进程/preload 编译产物（不入库）
+└── electron-builder.yml
+```
 
-## 渲染进程（renderer）内部
+## 启动与构建
 
-| 目录 | 职责 |
-| ---- | ---- |
-| api/ | 后端接口封装（HTTP / WebSocket），不绑定具体后端实现 |
-| components/ | 通用组件：K线图、下单面板、表格等 |
-| pages/ | 页面：行情、交易、策略、账户、风控 |
-| stores/ | 全局状态：登录态、行情缓存、持仓 |
-| hooks/ | 可复用逻辑：连接管理、数据刷新 |
-| utils/ | 工具函数 |
-| types/ | 前端类型定义 |
-| assets/ | 图片、字体、样式 |
+```bash
+cd frontend
+npm install          # 首次安装
+npm run dev          # 开发模式（Vite + Electron）
+npm run build        # 类型检查（electron）+ Vite 生产构建
+npm run build:electron  # 打 Windows 安装包（nsis / portable）
+```
 
-## 其他
+要求：Node v24 + npm 11（仅 npm）。
 
-- `resources/` — 打包资源：应用图标等
-- `tests/` — 测试（主进程 / 渲染进程分开）
-- 构建产物输出到 `dist/` 或 `out/`（已在 `.gitignore` 中忽略，不提交）
+## 后端契约
+
+- API Base：`http://127.0.0.1:8000`（preload 暴露，可改）。
+- 页面：`/market`（K 线，周期 1/5/15/30/60 分钟与日/周/月，时间尺度 1 周~1 年）、`/sentiment`（0-100 综合情绪仪表 + 时间线 + 条数/占比 + 情绪-价格叠加 + 热词云）、`/params`（分组参数表单 + 预设 + 校验 + 持久化）、`/signals`（待确认信号卡片 + 模拟盘持仓/成交/净值 + 通知）。
+- 后端不可达时自动降级为内置 Mock 数据（页面左上角显示"Mock 数据"），便于离线演示。
+
+## 说明
+
+- UI 文案中文；代码注释英文。
+- 30 秒轮询信号/持仓；连接状态每 15 秒探测 `/health`。
+- WebSocket `/ws` 已预留，后端推送信号/情绪更新时前端可接入实时刷新。

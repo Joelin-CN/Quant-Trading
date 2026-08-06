@@ -12,3 +12,21 @@
 | logs/ | 开发日志 | YYYY-MM-DD_<topic>.md |
 
 归档规则见根目录 [AGENTS.md](../AGENTS.md)。
+# 文档索引
+
+本目录是项目文档的唯一入口，所有文档按用途归档。
+
+## 文档导航
+
+| 目录 | 用途 | 入口 |
+| --- | --- | --- |
+| 设计文档 | 架构 / API / 数据 / 部署 | [design/](design/) |
+| 变更记录 | 版本变更 | [CHANGELOG.md](changelog/CHANGELOG.md) |
+| 过程报告 | 分析 / 修复 / 更新 | [reports/](reports/) |
+| 会话总结 | 每轮开发会话 | [sessions/](sessions/) |
+| 验证清单 | 阶段验收 | [validation/](validation/) |
+| 开发日志 | 日常开发记录 | [logs/](logs/) |
+
+## 最新动态
+
+- 2026-08-06：完成项目规划与调研（策略 / 前端 / 数据后端），[实施计划书](reports/analysis/PROJECT_PLAN_2026-08-06.md) 待用户批准。

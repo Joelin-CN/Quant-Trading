@@ -11,6 +11,8 @@ __pycache__/
 
 # ---- 构建产物 ----
 frontend/dist/
+frontend/dist-electron/
+frontend/release/
 frontend/out/
 backend/dist/
 

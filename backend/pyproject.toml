@@ -1,0 +1,49 @@
+[project]
+name = "quant-trading-backend"
+version = "0.5.0"
+description = "A-share ETF low-frequency quantitative trading platform backend (FastAPI + MySQL)"
+readme = "README.md"
+requires-python = ">=3.13"
+license = { text = "MIT" }
+dependencies = [
+    "fastapi>=0.141.0",
+    "uvicorn[standard]>=0.52.0",
+    "sqlalchemy>=2.0.51",
+    "pymysql>=1.1.0",
+    "alembic>=1.13.0",
+    "pydantic>=2.13.0",
+    "pydantic-settings>=2.6.0",
+    "python-dotenv>=1.0.0",
+    "pandas>=2.2.0",
+    "pyarrow>=17.0.0",
+    "akshare>=1.15.0",
+    "apscheduler>=3.10.0",
+    "httpx>=0.27.0",
+    "requests>=2.32.0",
+    "scipy>=1.13.0",
+    "snownlp>=0.12.3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.6.0",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+norecursedirs = ["references", "data", "frontend", "node_modules", ".git", "dist", "build", ".pytest_cache"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"

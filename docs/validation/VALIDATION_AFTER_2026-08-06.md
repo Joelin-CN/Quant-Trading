@@ -76,3 +76,31 @@ python -m pytest
 python scripts/run_validation.py --cost-scenario optimistic --random-n 100 --pbo-splits 8
 cd ../frontend && npm run build
 ```
+
+## 交易模式 + 训练能力轮（2026-08-06 深夜，Phase 0-2）
+
+### P0（必须）
+- [x] 后端测试：`pytest` **57 passed**（新增 trading mode / paper reset / performance / optimize / live 测试）
+- [x] 前端构建：`npm run build` 通过；`npm test` 8 passed（vitest）
+- [x] 模式切换：侧边栏 **Mock 交易 / 真实交易**，localStorage 持久化，live 未启用置灰（DOM 取证 + 单测）
+- [x] 离线兜底：usingMock 时确认/拒绝/重置按钮禁用
+- [x] `confirm(mode="live")` 未启用 403 + 审计；启用后占位确认 + 审计按账户
+- [x] 模拟盘重置：净值/持仓/成交/净值历史归零，初始资金可配置（默认 1000）
+- [x] 优化模块：统一 loss + 交易数守卫 + 全量试验 JSON + DSR + 平台/成簇选参 + 留出期独立揭盲
+- [x] 未来函数检测：lookahead_check 检出注入的未来函数，正常策略 clean
+
+### P1（重要）
+- [x] `/backtest/optimize` 异步执行（提交即返回 run_id，轮询 done），大 budget 不阻塞
+- [x] 实盘护栏：`LIVE_ENABLED` 硬开关、交易时段校验、熔断后禁单、审计按账户（单测覆盖）
+- [x] `/risk/status?mode=paper|live` 按账户计算
+- [x] 绩效指标与回测口径一致（复用 compute_metrics：收益/回撤/胜率/夏普/换手/多空盈亏）
+
+### P2（可选）
+- [ ] 真实券商适配（LiveBroker 实现）与实盘自动撮合（后续）
+- [ ] 优化多任务队列 / 任务取消（当前单机 worker 线程）
+
+### 复现命令
+```
+cd backend && python -m pytest
+cd frontend && npm test && npm run build
+```

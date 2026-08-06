@@ -4,8 +4,18 @@
 
 ## [Unreleased]
 
+### Added
+- **交易模式骨架（Phase 0）**：全局"模拟盘 / 实盘"模式（前端 `qt_trading_mode` 持久化 + 侧边栏切换器，标签为 **Mock 交易 / 真实交易**）；`GET /trading/mode`；信号确认携带 `mode`，实盘未启用返回 403 + 审计；`LiveBroker` 适配器接口占位。
+- **模拟盘训练增强（Phase 1）**：`POST /paper/reset`（可配置初始资金，默认 1000）、`GET /paper/performance`（净成本绩效：收益/回撤/胜率/夏普/换手/多空盈亏）。
+- **策略优化模块（Phase 1，借鉴 EP004）**：`POST/GET /backtest/optimize`（异步线程执行 + 状态轮询）；统一目标函数 `-(valid_sharpe - 0.5*max(0, train-valid))` + 最低交易数守卫（低频口径默认 train≥20 / valid≥12，可配置回 EP004 的 30/50）；全量试验 JSON + DSR（trial valid_sharpe 方差）+ 平台/成簇选参（argmax vs 邻域中位数）+ 留出期独立揭盲；`alpha_beta_decompose` / `lookahead_check`（未来函数自动检测）。
+- **指标扩展**：`sortino / calmar / profit_factor / sharpe_net_of_costs / turnover_per_year / long_short_pnl`。
+- **实盘通道占位与护栏（Phase 2）**：`/live/status|account|positions|orders`（无 `LIVE_ENABLED` 一律 403）；交易时段校验（09:30-11:30 / 13:00-15:00 CST）、熔断后禁单、审计按账户；`live_account / live_positions / live_orders` 表；`RiskEngine` 抽象为按账户（paper/live）；实盘信号确认二次确认（前端）+ 占位订单记录。
+- **前端**：模拟盘绩效卡片 + 重置账户（二次确认）；实盘危险操作高亮；vitest + happy-dom 单测（`npm test`，8 用例）。
+
 ### Changed
 - 后端 pytest 配置增加 `norecursedirs`（references / data / frontend / node_modules 等），避免 `references/` 下开源仓库的测试文件被 pytest 收集导致 CI 失败
+- 优化任务的交易数守卫默认值按项目低频约束（≤4 次/月）校准；`dsr` 对平坦净值曲线不再产生 NaN
+- 后端测试增至 **57 passed**；前端新增 vitest 测试脚本
 
 ### Added
 - `references/` 参考库扩充：7 个开源仓库（ETF 轮动 × 5、回测稳健性 × 3，其中 pypbo 两个镜像）与 4 份论文/研报（上财 2020、申万宏源 2025/2026、NBER TSM）；索引见 `references/README.md`

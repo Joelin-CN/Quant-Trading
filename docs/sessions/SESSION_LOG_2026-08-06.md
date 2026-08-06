@@ -64,3 +64,16 @@
 - Phase D：run_validation CLI、参数交叉校验、validation 单测、schema_version=2、版本 0.5.0。
 - 验证：pytest 39 passed；npm run build 通过；run_validation 约 160s；S1 OOS 年化 +4.62%、PBO 0.24、熊市回撤 -15.7%、约束达标；邻域平坦度 25.6% 未达标 → 未完全收敛，如实记录。
 - git 未执行任何 add/commit。
+
+### 交易模式 + 后端训练能力轮（深夜，Phase 0-3）
+
+- 用户审核通过"交易模式（模拟盘/实盘）+ 后端训练能力"计划（Q1~Q5 全部确认），要求按 Phase 0→1→2→3 分批实施、每批验证后汇报，并授权最后一轮全自动执行 + 推送到云端。
+- Phase 0（模式骨架）：`trading_mode` / `live_enabled` 配置；`GET /trading/mode`；信号确认携带 `mode`（实盘未启用 403 + 审计）；`LiveBroker` 适配器接口；前端 `useTradingModeStore`（`qt_trading_mode` 持久化）+ 侧边栏切换器 + 账户摘要卡片 + 离线禁用交易按钮；vitest 单测 8 个。
+- 用户反馈两点：①训练数据须至少覆盖 6 年（实测日线 8 标的覆盖 5.7-14.7 年，7/8 满足 6 年，588000 受上市日期限制）；②未看到"mock/真实交易"切换按钮（DOM 取证确认已渲染，原因是旧窗口/构建；随后按用户要求把标签改为 **Mock 交易 / 真实交易**）。
+- Phase 1（训练能力）：`/paper/reset`（可配置初始资金）、`/paper/performance`；指标扩展（sortino/calmar/profit_factor/sharpe_net_of_costs/turnover_per_year/long_short_pnl）；`strategies/optimize.py`（统一目标函数 + 交易数守卫 + 全量试验 + DSR + 平台/成簇选参 + 留出期揭盲 + `alpha_beta_decompose` + `lookahead_check`）；`/backtest/optimize` + `optimization_runs` 表；前端绩效卡片 + 重置二次确认。
+- 优化轮（用户要求）：`/backtest/optimize` 改**异步**（worker 线程 + 状态轮询）；交易数守卫默认校准低频口径（train≥20 / valid≥12）；DSR 增强（`dsr_argmax` / `valid_sharpe_percentile` / `train_valid_corr` / `elapsed_seconds`）；修复 `dsr` 平坦曲线 NaN。
+- Phase 2（实盘占位与护栏）：`/live/status|account|positions|orders|performance`（无 `LIVE_ENABLED` 一律 403）；`live_account/live_positions/live_orders` 表；交易时段校验、熔断禁单、审计按账户；`RiskEngine` 按账户模式；实盘确认二次确认（前端）+ 占位订单。
+- Phase 3（文档同步）：更新 CHANGELOG / README / api / architecture / data / deployment；新建 Phase 2 更新记录、会话总结（追加本节）、验证清单追加。
+- 验证：后端 pytest **57 passed**；前端 `npm test` 8 passed、`npm run build` 通过；冒烟覆盖 /trading/mode、/paper/reset、/paper/performance、/backtest/optimize（异步轮询）、/live/*（占位与护栏）。
+- 协作通道：本轮尝试分发后端/前端子 Agent 两次均收不到任务正文（与既往记录一致），由主持人直接实施。
+- git：用户明确授权推送，按 Conventional Commits 提交后 `git push origin main`。

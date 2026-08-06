@@ -2,7 +2,7 @@
 
 个人量化交易平台：A 股场内 ETF 低频轮动。Electron 桌面前端 + FastAPI/MySQL 后端，覆盖行情展示、情绪监控、策略研究（回测）、信号生成、模拟盘验证与实盘接口预留。
 
-> 当前状态：**Phase 0-4 已实现并通过自测；0.5.0 完成量化重构（回测风控 overlay、WFO/PBO 验证方法论加固）**（2026-08-06）。Git 提交需用户授权后执行。
+> 当前状态：**交易模式（Mock 模拟盘 / 真实实盘）+ 后端训练能力已完成并通过自测**：Phase 0 模式骨架、Phase 1 模拟盘重置/绩效 + 策略优化模块（异步、EP004 方法论）、Phase 2 实盘占位通道与护栏（LIVE_ENABLED 硬开关、时段校验、熔断禁单、按账户风控与审计）（2026-08-06）。
 
 ## 项目范围
 
@@ -18,8 +18,8 @@
 | ---- | ---- | ---- |
 | 前端 | Electron 33 + Vite 6 + React 18 + TypeScript | ✅ 已实现，`npm run build` 通过 |
 | 图表 | lightweight-charts（K 线，Apache-2.0）+ ECharts（情绪图） | ✅ |
-| 后端 | Python 3.13 FastAPI 0.141 + SQLAlchemy 2.0 + Alembic | ✅ 已实现，pytest 39 用例通过 |
-| 数据库 | MySQL 8（本机 3306，`quant_trading`，12+1 张表） | ✅ 迁移已应用 |
+| 后端 | Python 3.13 FastAPI 0.141 + SQLAlchemy 2.0 + Alembic | ✅ 已实现，pytest 57 用例通过 |
+| 数据库 | MySQL 8（本机 3306，`quant_trading`，15+1 张表：新增 optimization_runs / live_account / live_positions / live_orders） | ✅ 迁移已应用 |
 | 数据 | akshare 1.18.81；行情 parquet 于 `data/market/` | ✅ 8 只日线全史已采集 |
 | 回测 | 自研轻量引擎（T+1 / 整手 / 双档佣金 / 滑点 / 涨跌停） | ✅ 无未来函数单测通过 |
 | 调度 | APScheduler（15:35 采集+信号、09:15 情绪、16:00 净值） | ✅ |
@@ -65,7 +65,8 @@ npm run build      # 生产构建（tsc + vite）
 
 ### 验证
 
-- 后端测试：`cd backend && python -m pytest`（13 用例）
+- 后端测试：`cd backend && python -m pytest`（57 用例）
+- 前端测试：`cd frontend && npm test`（8 用例）
 - 端到端演示：`cd backend && python scripts/run_e2e_demo.py`（采集→情绪→信号→确认→撮合→持仓/净值/风控）
 - 策略验证：`cd backend && python scripts/run_validation.py`（结果写入 `data/backtest/validation_results.json`）
 
@@ -74,7 +75,14 @@ npm run build      # 生产构建（tsc + vite）
 - **行情看板** `/market`：K 线（1/5/15/30/60 分钟与日/周/月；近 1 周~1 年），8 只池内切换
 - **情绪监控** `/sentiment`：0-100 综合情绪仪表 + 时间线 + 新闻条数/正负占比 + 情绪-价格叠加 + 热词云
 - **参数面板** `/params`：策略/风控/数据/情绪分组表单 + 预设 + 校验 + 持久化 + 审计
-- **信号与模拟盘** `/signals`：待确认信号卡片（确认/拒绝）+ 持仓 + 成交 + 净值曲线 + 通知
+- **信号与模拟盘** `/signals`：待确认信号卡片（确认/拒绝）+ 账户摘要 + 绩效指标（收益/回撤/胜率/夏普/换手）+ 重置账户 + 持仓 + 成交 + 净值曲线 + 通知；实盘模式（真实交易）下危险操作高亮并二次确认
+
+## 交易模式与训练能力（2026-08-06 新增）
+
+- **模式切换**：侧边栏 **Mock 交易（模拟盘，虚拟资金）/ 真实交易（实盘，真实下单）**；实盘默认禁用（后端 `LIVE_ENABLED=false` 时置灰），启用后切换与信号确认均需二次确认；模式持久化于 `qt_trading_mode`。
+- **模拟盘训练**：`POST /paper/reset`（重置账户、可配置初始资金）、`GET /paper/performance`（净成本绩效）。
+- **策略优化**：`POST /backtest/optimize`（异步）+ `GET /backtest/optimize/{id}`；统一目标函数 + 最低交易数守卫 + 全量试验 JSON + DSR + 平台/成簇选参 + 留出期独立揭盲；数据按训练/验证/留出三段切片，**留出期永不参与优化**。
+- **实盘护栏（Phase 2）**：`LIVE_ENABLED` 硬开关；交易时段校验；熔断后禁单；审计按账户；`/live/*` 为占位数据（真实券商适配后续接入）。
 
 ## 关键结论（2026-08-06 验证）
 

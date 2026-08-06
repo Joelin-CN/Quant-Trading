@@ -5,7 +5,7 @@
 - **行情**（日线/分钟线）：`data/market/` 下 parquet，不入 MySQL。
   - 日线：`data/market/daily/{symbol}.parquet`，列 `date, open, high, low, close, volume, amount`（qfq 前复权）。
   - 分钟线：`data/market/minute/{symbol}_{period}m.parquet`，列 `datetime, open, high, low, close, volume, amount`（增量累积，待东财接口可达后启用）。
-- **业务数据**：MySQL `quant_trading`，schema 由 Alembic 管理（初始迁移 `c692b5332633`）。
+- **业务数据**：MySQL `quant_trading`，schema 由 Alembic 管理（初始迁移 `c692b5332633`，后续 `ab3d9f1c2e01` / `c3d4a5b6c7d8`）。
 - **回测/日志**：`data/backtest/`、`data/logs/`，不入库。
 
 ## 2. MySQL 表
@@ -22,8 +22,20 @@
 | news_articles | 新闻原文 | source, title, content, content_hash(唯一), url, published_at |
 | sentiment_scores | 情绪聚合 | symbol('ALL'全网/'POOL'池内汇总/具体代码), score_date, score, pos/neu/neg, news_count, news/structure/heat_score |
 | backtest_runs | 回测记录 | params_json, result_json, cost_scenario, status |
+| optimization_runs | 策略优化运行 | request_json, result_json, status(running/done/failed) |
+| live_account | 实盘账户（占位） | initial_capital, cash, equity, nav |
+| live_positions | 实盘持仓（占位） | symbol, qty, avg_cost, market_price, stop_loss_price |
+| live_orders | 实盘订单（占位） | signal_id, symbol, side, price, qty, fee, status(demo_pending) |
 | audit_logs | 审计 | user_action, detail(JSON), created_at |
 | notifications | 应用内通知 | level, title, body, read |
+
+> 模拟盘/实盘完全隔离（独立表）；`optimization_runs.result_json` 保存全量试验记录与留出期揭盲指标。
+
+## 2.1 训练数据切片纪律
+
+- 日线 parquet 按 **训练期 / 验证期 / 留出期** 三段切片；参数只在训练期拟合、验证期选参。
+- **留出期永不参与优化**，指标在最佳参数选定后单独揭盲（`holdout_metrics`）。
+- 588000 上市于 2020-11，其历史不足 6 年，训练窗口须按上市日期裁剪。
 
 ## 3. 数据源（2026-08-06 实测）
 
